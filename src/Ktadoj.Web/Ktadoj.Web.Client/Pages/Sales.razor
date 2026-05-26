@@ -1,0 +1,187 @@
+@page "/sales"
+@rendermode InteractiveWebAssembly
+@using System.Text.Json
+@using Ktadoj.Web.Client.Models
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.WebAssembly.Services
+@inject LazyAssemblyLoader AssemblyLoader
+
+<PageTitle>График продаж</PageTitle>
+
+<h1>График продаж</h1>
+<p class="text-muted">Введите данные, затем загрузите график из отложенной сборки <code>Ktadoj.SalesChart.wasm</code>.</p>
+
+<div class="card mb-4">
+    <div class="card-header">Данные продаж</div>
+    <div class="card-body">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label" for="period">Период / месяц</label>
+                <input id="period" class="form-control" @bind="_newLabel" placeholder="Например: Январь" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="amount">Сумма продаж</label>
+                <input id="amount" type="number" class="form-control" @bind="_newValue" min="0" step="1" />
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-primary w-100" @onclick="AddOrUpdate" disabled="@string.IsNullOrWhiteSpace(_newLabel)">
+                    @(_editingIndex is null ? "Добавить" : "Сохранить")
+                </button>
+            </div>
+        </div>
+
+        @if (_editingIndex is not null)
+        {
+            <button class="btn btn-link btn-sm mt-2 p-0" @onclick="CancelEdit">Отменить редактирование</button>
+        }
+
+        @if (_salesData.Count > 0)
+        {
+            <table class="table table-sm mt-3 mb-0">
+                <thead>
+                    <tr>
+                        <th>Период</th>
+                        <th>Продажи</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < _salesData.Count; i++)
+                    {
+                        var index = i;
+                        var item = _salesData[index];
+                        <tr>
+                            <td>@item.Label</td>
+                            <td>@item.Value</td>
+                            <td class="text-end">
+                                <button class="btn btn-sm btn-outline-secondary" @onclick="() => Edit(index)">Изменить</button>
+                                <button class="btn btn-sm btn-outline-danger" @onclick="() => Remove(index)">Удалить</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <p class="text-muted mt-3 mb-0">Список пуст. Добавьте хотя бы одну запись.</p>
+        }
+    </div>
+</div>
+
+<div class="d-flex gap-2 mb-4">
+    @if (!_loaded)
+    {
+        <button class="btn btn-success" @onclick="LoadChartAsync" disabled="@(_loading || _salesData.Count == 0)">
+            @(_loading ? "Загрузка..." : "Построить график (lazy load)")
+        </button>
+    }
+    else
+    {
+        <button class="btn btn-success" @onclick="UpdateChart" disabled="@(_salesData.Count == 0)">
+            Обновить график
+        </button>
+    }
+</div>
+
+@if (_loaded && _chartType is not null)
+{
+    <DynamicComponent @key="_chartKey" Type="_chartType" Parameters="_chartParameters" />
+}
+else if (_loaded)
+{
+    <div class="alert alert-danger">Не удалось найти SalesChartComponent в сборке.</div>
+}
+
+@code {
+    private readonly List<SalesDataItem> _salesData =
+    [
+        new("Янв", 42),
+        new("Фев", 58),
+        new("Мар", 71)
+    ];
+
+    private string _newLabel = "";
+    private int _newValue;
+    private int? _editingIndex;
+    private bool _loading;
+    private bool _loaded;
+    private Type? _chartType;
+    private int _chartKey;
+
+    private string _chartDataJson = "";
+
+    private Dictionary<string, object?> _chartParameters => new()
+    {
+        ["SalesDataJson"] = _chartDataJson
+    };
+
+    private void AddOrUpdate()
+    {
+        if (string.IsNullOrWhiteSpace(_newLabel)) return;
+
+        if (_editingIndex is int idx && idx >= 0 && idx < _salesData.Count)
+        {
+            _salesData[idx] = new SalesDataItem(_newLabel.Trim(), _newValue);
+            _editingIndex = null;
+        }
+        else
+        {
+            _salesData.Add(new SalesDataItem(_newLabel.Trim(), _newValue));
+        }
+
+        _newLabel = "";
+        _newValue = 0;
+        if (_loaded) UpdateChart();
+    }
+
+    private void Edit(int index)
+    {
+        _editingIndex = index;
+        _newLabel = _salesData[index].Label;
+        _newValue = _salesData[index].Value;
+    }
+
+    private void CancelEdit()
+    {
+        _editingIndex = null;
+        _newLabel = "";
+        _newValue = 0;
+    }
+
+    private void Remove(int index)
+    {
+        _salesData.RemoveAt(index);
+        if (_editingIndex == index)
+            CancelEdit();
+        else if (_editingIndex > index)
+            _editingIndex--;
+
+        if (_loaded) UpdateChart();
+    }
+
+    private async Task LoadChartAsync()
+    {
+        _loading = true;
+        try
+        {
+            var assemblies = await AssemblyLoader.LoadAssembliesAsync(["Ktadoj.SalesChart.wasm"]);
+            _chartType = assemblies
+                .SelectMany(a => a.ExportedTypes)
+                .FirstOrDefault(t => t.Name == "SalesChartComponent" && typeof(IComponent).IsAssignableFrom(t));
+            _loaded = true;
+            UpdateChart();
+            StateHasChanged();
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void UpdateChart()
+    {
+        _chartDataJson = JsonSerializer.Serialize(_salesData);
+        _chartKey++;
+    }
+}

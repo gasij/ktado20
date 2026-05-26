@@ -1,0 +1,78 @@
+@namespace Ktadoj.SalesChart
+@using System.Text.Json
+@using Ktadoj.SalesChart.Models
+
+<div class="sales-chart">
+    <h3>График продаж</h3>
+    <p class="text-muted small mb-3">Записей: @_points.Count | Сумма: @_points.Sum(p => p.Value)</p>
+
+    @if (_points.Count == 0)
+    {
+        <p class="text-muted">Нет данных для отображения.</p>
+    }
+    else
+    {
+        <div class="chart-bars">
+            @for (var i = 0; i < _points.Count; i++)
+            {
+                var point = _points[i];
+                var heightPx = GetBarHeightPx(point.Value);
+                var color = BarColors[i % BarColors.Length];
+                <div class="chart-column" style="--bar-delay: @(i * 90)ms">
+                    <div class="bar-area">
+                        <div class="bar" style="--bar-height: @(heightPx)px; background: @color;" title="@point.Label: @point.Value">
+                            <span class="bar-value">@point.Value</span>
+                        </div>
+                    </div>
+                    <span class="label">@point.Label</span>
+                </div>
+            }
+        </div>
+        <p class="chart-summary mt-2 text-muted">
+            Максимум: @_maxValue (шкала @ChartHeightPx px)
+        </p>
+    }
+</div>
+
+@code {
+    private const int ChartHeightPx = 200;
+
+    private static readonly string[] BarColors =
+    [
+        "linear-gradient(180deg, #0d6efd, #0a58ca)",
+        "linear-gradient(180deg, #198754, #146c43)",
+        "linear-gradient(180deg, #fd7e14, #ca6510)",
+        "linear-gradient(180deg, #dc3545, #b02a37)",
+        "linear-gradient(180deg, #6f42c1, #59359a)",
+        "linear-gradient(180deg, #20c997, #1aa179)",
+        "linear-gradient(180deg, #ffc107, #cc9a06)",
+        "linear-gradient(180deg, #0dcaf0, #0aa2c0)"
+    ];
+
+    [Parameter]
+    public string SalesDataJson { get; set; } = "[]";
+
+    private List<SalesPoint> _points = [];
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
+    protected override void OnParametersSet()
+    {
+        try
+        {
+            _points = JsonSerializer.Deserialize<List<SalesPoint>>(SalesDataJson, JsonOptions) ?? [];
+        }
+        catch
+        {
+            _points = [];
+        }
+    }
+
+    private int _maxValue => _points.Count == 0 ? 1 : Math.Max(1, _points.Max(p => p.Value));
+
+    private int GetBarHeightPx(int value) =>
+        (int)Math.Round(value * (double)ChartHeightPx / _maxValue);
+}

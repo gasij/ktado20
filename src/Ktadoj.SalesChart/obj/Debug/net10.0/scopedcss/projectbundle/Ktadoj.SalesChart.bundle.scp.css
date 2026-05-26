@@ -1,0 +1,115 @@
+/* _content/Ktadoj.SalesChart/SalesChartComponent.razor.rz.scp.css */
+.sales-chart[b-qqi3aytwaa] {
+    padding: 1rem;
+    border: 1px solid #dee2e6;
+    border-radius: 0.5rem;
+    background: #f8f9fa;
+}
+
+.chart-bars[b-qqi3aytwaa] {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0.75rem;
+    min-height: 240px;
+    padding: 1rem 0.5rem 0;
+    border-bottom: 2px solid #adb5bd;
+    background: linear-gradient(180deg, transparent 0%, transparent 95%, #e9ecef 95%, #e9ecef 100%);
+}
+
+.chart-column[b-qqi3aytwaa] {
+    flex: 1;
+    max-width: 72px;
+    min-width: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.bar-area[b-qqi3aytwaa] {
+    height: 200px;
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.bar[b-qqi3aytwaa] {
+    --bar-height: 0px;
+    --bar-delay: 0ms;
+    width: 100%;
+    max-width: 56px;
+    height: var(--bar-height);
+    min-height: 0;
+    border-radius: 6px 6px 0 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    overflow: hidden;
+    animation: bar-grow-b-qqi3aytwaa 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--bar-delay);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes bar-grow-b-qqi3aytwaa {
+    from {
+        height: 0;
+        opacity: 0.6;
+    }
+
+    to {
+        height: var(--bar-height);
+        opacity: 1;
+    }
+}
+
+.bar-value[b-qqi3aytwaa] {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #fff;
+    padding: 2px 4px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    opacity: 0;
+    animation: bar-value-in-b-qqi3aytwaa 0.35s ease forwards;
+    animation-delay: calc(var(--bar-delay) + 0.4s);
+}
+
+@keyframes bar-value-in-b-qqi3aytwaa {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bar[b-qqi3aytwaa] {
+        animation: none;
+        transform: none;
+        transition: none;
+    }
+
+    .bar-value[b-qqi3aytwaa] {
+        animation: none;
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.label[b-qqi3aytwaa] {
+    font-size: 0.75rem;
+    color: #495057;
+    font-weight: 500;
+    text-align: center;
+    word-break: break-word;
+}
+
+.chart-summary[b-qqi3aytwaa] {
+    font-size: 0.85rem;
+}

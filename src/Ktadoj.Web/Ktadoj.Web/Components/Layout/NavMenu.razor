@@ -1,0 +1,113 @@
+@rendermode InteractiveServer
+@implements IDisposable
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IJSRuntime Js
+
+<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">Ktadoj</a>
+        <button title="Меню" class="navbar-toggler" @onclick="ToggleNavMenu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+    </div>
+</div>
+
+<div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
+    <nav class="nav flex-column">
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">Главная</NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="todo">To-Do List</NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="sales">График продаж</NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="chat">Чат (SignalR)</NavLink>
+        </div>
+
+        @if (_isLoggedIn)
+        {
+            <div class="nav-item px-3">
+                <span class="nav-link text-success">@_displayName</span>
+            </div>
+            <div class="nav-item px-3">
+                <a class="btn btn-danger btn-sm w-100 mt-1" href="/logout">Выйти из аккаунта</a>
+            </div>
+        }
+        else
+        {
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="login">Вход (Cookie)</NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="login-jwt">Вход (JWT)</NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="register">Регистрация</NavLink>
+            </div>
+        }
+    </nav>
+</div>
+
+@code {
+    private bool _collapseNavMenu = true;
+    private bool _isLoggedIn;
+    private string _displayName = "";
+    private bool _jwtChecked;
+
+    private string? NavMenuCssClass => _collapseNavMenu ? "collapse" : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        AuthStateProvider.AuthenticationStateChanged += OnAuthStateChanged;
+        await RefreshCookieAuthAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _jwtChecked)
+            return;
+
+        _jwtChecked = true;
+        await RefreshJwtAuthAsync();
+        StateHasChanged();
+    }
+
+    private async void OnAuthStateChanged(Task<AuthenticationState> task)
+    {
+        await RefreshCookieAuthAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task RefreshCookieAuthAsync()
+    {
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+        if (state.User.Identity?.IsAuthenticated == true)
+        {
+            _isLoggedIn = true;
+            _displayName = state.User.Identity.Name ?? "Пользователь";
+        }
+    }
+
+    private async Task RefreshJwtAuthAsync()
+    {
+        var token = await Js.InvokeAsync<string?>("localStorage.getItem", "jwt_token");
+        if (string.IsNullOrWhiteSpace(token))
+            return;
+
+        _isLoggedIn = true;
+        var jwtUser = await Js.InvokeAsync<string?>("localStorage.getItem", "jwt_user");
+        if (!string.IsNullOrWhiteSpace(jwtUser))
+            _displayName = jwtUser;
+        else if (string.IsNullOrEmpty(_displayName))
+            _displayName = "JWT-пользователь";
+    }
+
+    private void ToggleNavMenu() => _collapseNavMenu = !_collapseNavMenu;
+
+    public void Dispose() =>
+        AuthStateProvider.AuthenticationStateChanged -= OnAuthStateChanged;
+}

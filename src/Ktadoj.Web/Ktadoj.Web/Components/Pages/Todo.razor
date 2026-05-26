@@ -1,0 +1,65 @@
+@page "/todo"
+@rendermode InteractiveServer
+
+<PageTitle>To-Do List</PageTitle>
+
+<h1>Список задач</h1>
+
+<div class="input-group mb-3">
+    <input class="form-control" placeholder="Новая задача..." @bind="_newTitle" @bind:event="oninput" @onkeydown="OnKeyDown" />
+    <button class="btn btn-primary" @onclick="AddTodo" disabled="@string.IsNullOrWhiteSpace(_newTitle)">Добавить</button>
+</div>
+
+@if (_items.Count == 0)
+{
+    <p class="text-muted">Список пуст. Добавьте первую задачу.</p>
+}
+else
+{
+    <ul class="list-group">
+        @foreach (var item in _items)
+        {
+            <li class="list-group-item d-flex justify-content-between align-items-center @(item.IsDone ? "list-group-item-success" : "")">
+                <div>
+                    <input type="checkbox" class="form-check-input me-2" checked="@item.IsDone" @onchange="() => Toggle(item.Id)" />
+                    <span class="@(item.IsDone ? "text-decoration-line-through" : "")">@item.Title</span>
+                </div>
+                <button class="btn btn-sm btn-outline-danger" @onclick="() => Remove(item.Id)">Удалить</button>
+            </li>
+        }
+    </ul>
+    <p class="mt-2 text-muted">Выполнено: @_items.Count(i => i.IsDone) из @_items.Count</p>
+}
+
+@code {
+    private string _newTitle = "";
+    private readonly List<TodoItem> _items = [];
+    private int _nextId = 1;
+
+    private void AddTodo()
+    {
+        if (string.IsNullOrWhiteSpace(_newTitle)) return;
+        _items.Add(new TodoItem(_nextId++, _newTitle.Trim(), false));
+        _newTitle = "";
+    }
+
+    private void Toggle(int id)
+    {
+        var item = _items.FirstOrDefault(i => i.Id == id);
+        if (item is not null) item.IsDone = !item.IsDone;
+    }
+
+    private void Remove(int id) => _items.RemoveAll(i => i.Id == id);
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") AddTodo();
+    }
+
+    private sealed class TodoItem(int id, string title, bool isDone)
+    {
+        public int Id { get; } = id;
+        public string Title { get; } = title;
+        public bool IsDone { get; set; } = isDone;
+    }
+}

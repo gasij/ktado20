@@ -1,0 +1,193 @@
+@page "/chat"
+@rendermode InteractiveWebAssembly
+@using Microsoft.AspNetCore.SignalR.Client
+@implements IAsyncDisposable
+@inject NavigationManager Navigation
+@inject IJSRuntime Js
+
+<PageTitle>Защищённый чат</PageTitle>
+
+<h1>Чат SignalR</h1>
+<p class="text-muted">
+    Войдите через <a href="/login">cookie</a> или <a href="/login-jwt">JWT</a>.
+    Откройте чат в двух браузерах/вкладках под разными пользователями.
+</p>
+
+@if (!string.IsNullOrEmpty(_status))
+{
+    <div class="alert @(_connected ? "alert-success" : "alert-warning") py-2">@_status</div>
+}
+
+@if (!_initialized)
+{
+    <p>Подключение...</p>
+}
+else if (_connected)
+{
+    <div class="border rounded p-3 mb-3 chat-messages" id="chat-messages">
+        @if (_messages.Count == 0)
+        {
+            <p class="text-muted mb-0">Сообщений пока нет. Напишите первым.</p>
+        }
+        @foreach (var msg in _messages)
+        {
+            <div class="mb-1">
+                <strong>@msg.User</strong>
+                <small class="text-muted">@msg.Time</small>: @msg.Text
+            </div>
+        }
+    </div>
+
+    <div class="input-group">
+        <input class="form-control" @bind="_message" @bind:event="oninput" @onkeydown="SendOnEnter" placeholder="Сообщение..." />
+        <button class="btn btn-primary" @onclick="SendMessage" disabled="@string.IsNullOrWhiteSpace(_message)">Отправить</button>
+    </div>
+}
+else
+{
+    <div class="alert alert-danger">
+        Не удалось подключиться. @_lastError
+        <div class="mt-2">
+            <a href="/login" class="btn btn-sm btn-primary">Вход (cookie)</a>
+            <a href="/login-jwt" class="btn btn-sm btn-outline-primary">Вход (JWT)</a>
+        </div>
+    </div>
+}
+
+@code {
+    private HubConnection? _connection;
+    private string _message = "";
+    private readonly List<ChatMessage> _messages = [];
+    private bool _initialized;
+    private bool _connected;
+    private bool _started;
+    private string _status = "";
+    private string _lastError = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _started)
+            return;
+
+        _started = true;
+        await ConnectAsync();
+    }
+
+    private async Task ConnectAsync()
+    {
+        var token = await Js.InvokeAsync<string?>("localStorage.getItem", "jwt_token");
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            _initialized = true;
+            _lastError = "JWT-токен не найден. Сначала войдите в систему.";
+            _status = "Требуется вход";
+            StateHasChanged();
+            return;
+        }
+
+        var hubUrl = Navigation.ToAbsoluteUri("/hubs/chat");
+
+        _connection = new HubConnectionBuilder()
+            .WithUrl(hubUrl, options =>
+            {
+                options.AccessTokenProvider = async () =>
+                    await Js.InvokeAsync<string?>("localStorage.getItem", "jwt_token");
+            })
+            .WithAutomaticReconnect()
+            .Build();
+
+        _connection.On<string, string, string>("ReceiveMessage", OnReceiveMessage);
+
+        _connection.Reconnecting += _ =>
+        {
+            _connected = false;
+            _status = "Переподключение...";
+            return InvokeAsync(StateHasChanged);
+        };
+
+        _connection.Reconnected += _ =>
+        {
+            _connected = true;
+            _status = "Подключено";
+            return InvokeAsync(StateHasChanged);
+        };
+
+        _connection.Closed += _ =>
+        {
+            _connected = false;
+            _status = "Отключено";
+            return InvokeAsync(StateHasChanged);
+        };
+
+        try
+        {
+            await _connection.StartAsync();
+            _connected = true;
+            _status = $"Подключено как {await Js.InvokeAsync<string?>("localStorage.getItem", "jwt_user") ?? "пользователь"}";
+        }
+        catch (Exception ex)
+        {
+            _connected = false;
+            _lastError = ex.Message;
+            _status = "Ошибка подключения";
+        }
+
+        _initialized = true;
+        StateHasChanged();
+    }
+
+    private void OnReceiveMessage(string user, string text, string time)
+    {
+        _messages.Add(new ChatMessage(user, text, time));
+        _ = InvokeAsync(async () =>
+        {
+            StateHasChanged();
+            await ScrollToBottomAsync();
+        });
+    }
+
+    private async Task SendMessage()
+    {
+        if (_connection is null || !_connected || string.IsNullOrWhiteSpace(_message))
+            return;
+
+        var text = _message.Trim();
+        _message = "";
+
+        try
+        {
+            await _connection.SendAsync("SendMessage", text);
+        }
+        catch (Exception ex)
+        {
+            _messages.Add(new ChatMessage("Система", $"Ошибка отправки: {ex.Message}", ""));
+            StateHasChanged();
+        }
+    }
+
+    private async Task SendOnEnter(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await SendMessage();
+    }
+
+    private async Task ScrollToBottomAsync()
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("eval", "document.getElementById('chat-messages')?.scrollTo(0, 99999)");
+        }
+        catch
+        {
+            // ignore
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_connection is not null)
+            await _connection.DisposeAsync();
+    }
+
+    private sealed record ChatMessage(string User, string Text, string Time);
+}

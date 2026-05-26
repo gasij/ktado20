@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/Ktadoj.Web/Ktadoj.Web/Ktadoj.Web.csproj" />
+  <Project Path="src/Ktadoj.Web/Ktadoj.Web.Client/Ktadoj.Web.Client.csproj" />
+  <Project Path="src/Ktadoj.SalesChart/Ktadoj.SalesChart.csproj" />
+</Solution>

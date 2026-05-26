@@ -1,0 +1,62 @@
+@page "/login"
+@rendermode InteractiveServer
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject IJSRuntime Js
+
+<PageTitle>Вход (Cookie)</PageTitle>
+
+<h1>Вход — аутентификация по cookie</h1>
+
+<EditForm Model="_model" OnValidSubmit="LoginAsync">
+    <div class="mb-3">
+        <label class="form-label">Имя пользователя</label>
+        <InputText class="form-control" @bind-Value="_model.UserName" />
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Пароль</label>
+        <InputText type="password" class="form-control" @bind-Value="_model.Password" />
+    </div>
+    @if (!string.IsNullOrEmpty(_error))
+    {
+        <div class="alert alert-danger">@_error</div>
+    }
+    <button type="submit" class="btn btn-primary">Войти</button>
+</EditForm>
+
+<p class="mt-3"><a href="/register">Регистрация</a> | <a href="/login-jwt">Вход по JWT</a></p>
+
+@code {
+    private readonly LoginModel _model = new();
+    private string? _error;
+
+    private async Task LoginAsync()
+    {
+        _error = null;
+        var response = await Http.PostAsJsonAsync("/api/auth/login-cookie", _model);
+        if (!response.IsSuccessStatusCode)
+        {
+            var body = await response.Content.ReadFromJsonAsync<ErrorResponse>();
+            _error = body?.Error ?? "Ошибка входа.";
+            return;
+        }
+
+        var result = await response.Content.ReadFromJsonAsync<CookieLoginResponse>();
+        if (result?.Token is not null)
+        {
+            await Js.InvokeVoidAsync("localStorage.setItem", "jwt_token", result.Token);
+            await Js.InvokeVoidAsync("localStorage.setItem", "jwt_user", result.UserName);
+        }
+
+        Navigation.NavigateTo("/chat", forceLoad: true);
+    }
+
+    private sealed class LoginModel
+    {
+        public string UserName { get; set; } = "";
+        public string Password { get; set; } = "";
+    }
+
+    private sealed record ErrorResponse(string? Error);
+    private sealed record CookieLoginResponse(string Message, string Token, string UserName);
+}

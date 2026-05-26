@@ -1,0 +1,56 @@
+@page "/register"
+@rendermode InteractiveServer
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<PageTitle>Регистрация</PageTitle>
+
+<h1>Регистрация</h1>
+
+<EditForm Model="_model" OnValidSubmit="RegisterAsync">
+    <div class="mb-3">
+        <label class="form-label">Имя пользователя</label>
+        <InputText class="form-control" @bind-Value="_model.UserName" />
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Пароль</label>
+        <InputText type="password" class="form-control" @bind-Value="_model.Password" />
+    </div>
+    @if (!string.IsNullOrEmpty(_error))
+    {
+        <div class="alert alert-danger">@_error</div>
+    }
+    @if (!string.IsNullOrEmpty(_success))
+    {
+        <div class="alert alert-success">@_success</div>
+    }
+    <button type="submit" class="btn btn-primary">Зарегистрироваться</button>
+</EditForm>
+
+@code {
+    private readonly RegisterModel _model = new();
+    private string? _error;
+    private string? _success;
+
+    private async Task RegisterAsync()
+    {
+        _error = _success = null;
+        var response = await Http.PostAsJsonAsync("/api/auth/register", _model);
+        if (response.IsSuccessStatusCode)
+        {
+            _success = "Регистрация успешна. Теперь можно войти.";
+            return;
+        }
+
+        var body = await response.Content.ReadFromJsonAsync<ErrorResponse>();
+        _error = body?.Error ?? "Ошибка регистрации.";
+    }
+
+    private sealed class RegisterModel
+    {
+        public string UserName { get; set; } = "";
+        public string Password { get; set; } = "";
+    }
+
+    private sealed record ErrorResponse(string? Error);
+}

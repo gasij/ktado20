@@ -1,0 +1,3 @@
+﻿<Project>
+  <Import Project="../build/Ktadoj.SalesChart.props" />
+</Project>

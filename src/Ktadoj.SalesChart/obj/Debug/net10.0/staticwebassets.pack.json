@@ -1,0 +1,33 @@
+{
+  "Files": [
+    {
+      "Id": "/Users/soprano/codework/ktadoj/src/Ktadoj.SalesChart/obj/Debug/net10.0/scopedcss/projectbundle/Ktadoj.SalesChart.bundle.scp.css",
+      "PackagePath": "staticwebassets/Ktadoj.SalesChart.sd0xkjs3tq.bundle.scp.css"
+    },
+    {
+      "Id": "/Users/soprano/codework/ktadoj/src/Ktadoj.SalesChart/wwwroot/background.png",
+      "PackagePath": "staticwebassets/background.png"
+    },
+    {
+      "Id": "obj/Debug/net10.0/staticwebassets/msbuild.Ktadoj.SalesChart.Microsoft.AspNetCore.StaticWebAssetEndpoints.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssetEndpoints.props"
+    },
+    {
+      "Id": "obj/Debug/net10.0/staticwebassets/msbuild.Ktadoj.SalesChart.Microsoft.AspNetCore.StaticWebAssets.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssets.props"
+    },
+    {
+      "Id": "obj/Debug/net10.0/staticwebassets/msbuild.build.Ktadoj.SalesChart.props",
+      "PackagePath": "build\\Ktadoj.SalesChart.props"
+    },
+    {
+      "Id": "obj/Debug/net10.0/staticwebassets/msbuild.buildMultiTargeting.Ktadoj.SalesChart.props",
+      "PackagePath": "buildMultiTargeting\\Ktadoj.SalesChart.props"
+    },
+    {
+      "Id": "obj/Debug/net10.0/staticwebassets/msbuild.buildTransitive.Ktadoj.SalesChart.props",
+      "PackagePath": "buildTransitive\\Ktadoj.SalesChart.props"
+    }
+  ],
+  "ElementsToRemove": []
+}
